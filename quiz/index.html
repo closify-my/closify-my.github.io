@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closify · Agent Check</title>
+<style>
+  :root { --navy:#0c192e; --green:#12b784; --off:#f4f5ee; --sub:#5c6470; --amber:#e09b2d; --red:#d0514f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif; background:var(--off); color:var(--navy); }
+  header { background:var(--navy); color:#fff; padding:16px 20px; display:flex; align-items:baseline; gap:8px; }
+  header b { font-size:18px; letter-spacing:.5px; }
+  header span { opacity:.65; font-size:13px; }
+  main { max-width:560px; margin:0 auto; padding:18px 16px 40px; }
+  .card { background:#fff; border-radius:16px; padding:22px 20px; box-shadow:0 2px 12px rgba(12,25,46,.07); margin-bottom:14px; }
+  h1 { font-size:23px; margin:4px 0 10px; line-height:1.4; }
+  h2 { font-size:17px; margin:22px 0 10px; }
+  p.lead { color:var(--sub); margin:0 0 14px; line-height:1.7; font-size:15px; }
+  .sect { display:inline-block; font-size:12px; letter-spacing:.5px; color:var(--green); font-weight:700; margin-bottom:8px; }
+  .q { font-weight:700; font-size:17px; line-height:1.5; margin-bottom:14px; }
+  .opt { display:block; width:100%; text-align:left; padding:13px 15px; margin:9px 0; border:1.5px solid #dbdfe6; border-radius:12px; background:#fff; font-size:15.5px; line-height:1.5; cursor:pointer; color:var(--navy); font-family:inherit; }
+  .opt:active { transform:scale(.995); }
+  .opt.sel { border-color:var(--green); background:#e9f8f3; font-weight:600; }
+  .btn { background:var(--green); color:#fff; border:0; border-radius:12px; padding:14px 18px; font-size:16px; width:100%; cursor:pointer; margin-top:12px; font-family:inherit; font-weight:600; }
+  .btn:disabled { background:#c3cbd4; cursor:not-allowed; }
+  .btn.ghost { background:#fff; color:var(--sub); border:1.5px solid #dbdfe6; font-weight:500; }
+  .bar { height:6px; background:#e2e6eb; border-radius:6px; overflow:hidden; margin-bottom:12px; }
+  .bar > div { height:100%; background:var(--green); transition:width .25s; }
+  .meta { color:var(--sub); font-size:13px; margin-bottom:8px; }
+  .tag { display:inline-block; background:var(--green); color:#fff; padding:5px 12px; border-radius:20px; font-size:12.5px; font-weight:600; margin-bottom:10px; }
+  .row { display:flex; align-items:center; gap:10px; margin:11px 0; }
+  .row .nm { width:92px; font-size:14px; flex:none; }
+  .row .tr { flex:1; height:9px; background:#e8ebef; border-radius:5px; overflow:hidden; }
+  .row .fl { height:100%; border-radius:5px; }
+  .row .sc { width:40px; text-align:right; font-size:13px; color:var(--sub); flex:none; }
+  ul { padding-left:20px; line-height:1.85; font-size:15px; margin:8px 0; }
+  .note { font-size:13px; color:var(--sub); line-height:1.7; margin-top:16px; padding-top:14px; border-top:1px solid #eceef1; }
+  .pending { font-size:12.5px; color:#8a6314; background:#fdf3e0; padding:9px 12px; border-radius:9px; line-height:1.6; margin-top:12px; }
+  .cta { background:var(--navy); color:#fff; border-radius:14px; padding:20px; text-align:center; }
+  .cta b { font-size:19px; display:block; margin-bottom:8px; }
+  .cta p { font-size:14px; opacity:.8; line-height:1.7; margin:0; }
+    .lang { margin-left:auto; display:flex; gap:6px; }
+  .lang button { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.35); border-radius:16px; padding:6px 12px; font-size:13px; cursor:pointer; font-family:inherit; min-height:34px; }
+  .lang button.on { background:var(--green); border-color:var(--green); font-weight:700; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+  .grid2 .opt { margin:5px 0; padding:11px 12px; font-size:14.5px; }
+  label.f { display:block; font-size:14px; font-weight:600; margin:14px 0 6px; }
+  input.in, select.in { width:100%; padding:12px 13px; border:1.5px solid #dbdfe6; border-radius:11px; font-size:16px; font-family:inherit; color:var(--navy); background:#fff; }
+  input.in:focus, select.in:focus { outline:none; border-color:var(--green); }
+  .err { color:var(--red); font-size:12.5px; margin-top:4px; min-height:0; }
+  .consent { display:flex; gap:10px; align-items:flex-start; font-size:13.5px; color:var(--sub); line-height:1.6; margin-top:16px; }
+  .consent input { width:20px; height:20px; margin-top:2px; flex:none; accent-color:var(--green); }
+  footer { text-align:center; color:var(--sub); font-size:12px; padding:0 20px 30px; line-height:1.8; }
+</style>
+</head>
+<body>
+<header><b>Closify</b><span id="sub"></span>
+  <div class="lang" id="lang">
+    <button data-l="en">EN</button><button data-l="ms">BM</button><button data-l="zh">中文</button>
+  </div>
+</header>
+<main id="app"></main>
+<footer id="foot"></footer>
+<script>
+{
+/* Where answers go. Fill in a Google Form "formResponse" URL and its entry ids to start collecting.
+   Left empty, nothing is sent anywhere. */
+const SUBMIT = { url:"https://docs.google.com/forms/d/e/1FAIpQLScZlV7o75x03P5DPulz2tL4VXH-4lap976a-TsWewTVdqFWtQ/formResponse", entries:{ name:"entry.1321861796", phone:"entry.141275049", email:"entry.403453423", loc:"entry.1915225206", lang:"entry.1282031262", exp:"entry.2132759680", clients:"entry.318481416", company:"entry.1629969207", role:"entry.88409279", ai:"entry.281883805", scores:"entry.124508766", weakest:"entry.2003901093" } };
+
+const COMPANIES=["AIA","Great Eastern","Prudential","Allianz","Etiqa","Tokio Marine","Zurich","Manulife","Sun Life","Hong Leong Assurance","FWD","Other"];
+const STATES=["Kuala Lumpur","Selangor","Putrajaya","Johor","Penang","Perak","Negeri Sembilan","Melaka","Pahang","Kedah","Perlis","Kelantan","Terengganu","Sabah","Sarawak","Labuan"];
+const T = {
+ en:{ sub:"3-minute agent check",
+  foot:"This check looks at how you work. It does not represent any income or performance guarantee.<br>Your details are used only to send you your result and information about Closify. You can ask us to delete them anytime.",
+  about:"About you", qn:(a,b)=>`Question ${a} of ${b}`, next:"Next", back:"Back", see:"See my result",
+  sect:{prospecting:"Prospecting",service:"Client service",due:"Policy due dates",lead:"Lead sources"},
+  P:[
+   ["How long have you been in insurance?",["Less than 1 year","1–3 years","3–5 years","5–10 years","More than 10 years"]],
+   ["Roughly how many clients do you look after?",["Under 50","50–150","150–300","300–500","More than 500"]],
+   ["Which company are you with?",COMPANIES.slice(0,-1).concat(["Other"])],
+   ["What's your role?",["Agent","Leader / manager","Agency owner"]],
+   ["Have you used any AI app for your work?",["Not yet","ChatGPT or similar, for writing messages","A CRM or client management app","I use AI tools every day"]]],
+  cH:"Almost done", cP:"Where should we send your result?", name:"Full name", phone:"Mobile number", email:"Email", loc:"Location", pick:"Choose your state", outside:"Outside Malaysia",
+  consent:"I agree that Closify may contact me by WhatsApp, phone or email about my result and Closify. I can withdraw anytime.",
+  eName:"Please enter your name.", ePhone:"Please enter a valid mobile number.", eEmail:"Please enter a valid email.", eLoc:"Please choose your location.", eCons:"Please tick to agree.",
+  now:"Where you stand in four areas", note1:"A low score doesn't mean you're doing badly. It means this area runs on memory, not on a method.",
+  good:"All four areas are on track", start:"Start here", goodTxt:"All four areas are already on track. This one has the most room to tighten up.",
+  three:"Three things to do this week", help:"How Closify helps here",
+  note2:"This result is a direction, not a promise. If a tool isn't right for you yet, we'll tell you straight.",
+  ctaH:"Thanks, {name}", ctaP:"We'll reach out on WhatsApp within 1–2 working days to walk you through Closify.", again:"Take it again",
+  Q:[
+   ["You meet someone new today. What happens next?",["We chat, then I move on. Nothing noted","I note it on my phone or paper, but rarely look back","I note it and plan when to reach out again"]],
+   ["How many names did your list grow by this month?",["About the same, no real change","A few more, but I haven't counted","It's growing and I roughly know by how many"]],
+   ["When did you last contact an existing client without trying to sell?",["I can't remember","I did, but they reached out first","This month, and I reached out first"]],
+   ["Where do you keep clients' birthdays and family details?",["In my head, or scattered across chats","Written down, but hard to find","In one place I can check and update"]],
+   ["Can you name next month's due policies right now?",["No, I'd have to check","I remember a few, not sure","Yes, because I track them"]],
+   ["How do you manage policy due dates?",["From memory, or I wait for the company notice","An Excel sheet I don't always update","A list I check ahead of time"]],
+   ["Where did most of your clients in the past six months come from?",["Almost all friends, family and referrals","Mostly people I know, sometimes a new channel","A few channels that bring people in steadily"]],
+   ["If your warm list runs out, what's your next step?",["Honestly, I haven't thought about it","I have ideas but haven't started","I'm already doing it and know what to expect"]]],
+  A:{
+   prospecting:{weak:"You meet new people but don't hold on to them. Most agents don't lack chances; the conversation just ends there.",step:["From today, note one line for every new person: where you met and what they said","Find a reason to reach out again within three days, without talking about products","Review your list once a week and decide who to follow and who to park"],tool:"Your list and next steps in one place; each client's referral link records who referred whom."},
+   service:{weak:"Your existing clients are still there, but you haven't shown up for a while.",step:["List your current clients and touch each one at least once a month","Note key dates such as birthdays and school starts in advance","Ask how they are first; don't open with a product"],tool:"Birthday reminders and trilingual greeting cards, plus automatic birthday emails once you set them up."},
+   due:{weak:"Due dates live in your memory. Miss one and you may lose a client.",step:["List the policies due in the next three months","Reach out early instead of waiting for the company notice","Check whether their coverage still fits while you're at it"],tool:"Due and overdue lists with WhatsApp reminders ready, plus reminder emails at 30, 45 and 60 days overdue once you set them up."},
+   lead:{weak:"Your leads depend on people you already know. When that list runs out, you get stuck.",step:["Decide which kind of client you most want to serve","Find one place where you meet those people regularly, and keep showing up","Do it on a fixed day each week, not only when you're free"],tool:"Create your own offer campaigns, filter clients by type, and track each client's progress."}}},
+ ms:{ sub:"Semakan ejen 3 minit",
+  foot:"Semakan ini melihat cara anda bekerja. Ia tidak mewakili sebarang jaminan pendapatan atau prestasi.<br>Butiran anda hanya digunakan untuk menghantar keputusan dan maklumat tentang Closify. Anda boleh minta kami memadamnya bila-bila masa.",
+  about:"Tentang anda", qn:(a,b)=>`Soalan ${a} daripada ${b}`, next:"Seterusnya", back:"Kembali", see:"Lihat keputusan",
+  sect:{prospecting:"Cari pelanggan baharu",service:"Servis pelanggan",due:"Tarikh matang polisi",lead:"Sumber prospek"},
+  P:[
+   ["Sudah berapa lama anda dalam bidang insurans?",["Kurang 1 tahun","1–3 tahun","3–5 tahun","5–10 tahun","Lebih 10 tahun"]],
+   ["Lebih kurang berapa ramai pelanggan anda?",["Bawah 50","50–150","150–300","300–500","Lebih 500"]],
+   ["Anda bersama syarikat mana?",COMPANIES.slice(0,-1).concat(["Lain-lain"])],
+   ["Apakah peranan anda?",["Ejen","Leader / pengurus","Pemilik agensi"]],
+   ["Pernahkah anda guna aplikasi AI untuk kerja?",["Belum","ChatGPT atau seumpamanya, untuk tulis mesej","Aplikasi CRM atau pengurusan pelanggan","Saya guna alat AI setiap hari"]]],
+  cH:"Hampir siap", cP:"Ke mana kami patut hantar keputusan anda?", name:"Nama penuh", phone:"Nombor telefon bimbit", email:"E-mel", loc:"Lokasi", pick:"Pilih negeri", outside:"Luar Malaysia",
+  consent:"Saya bersetuju Closify boleh menghubungi saya melalui WhatsApp, telefon atau e-mel tentang keputusan saya dan Closify. Saya boleh tarik balik bila-bila masa.",
+  eName:"Sila masukkan nama.", ePhone:"Sila masukkan nombor telefon yang sah.", eEmail:"Sila masukkan e-mel yang sah.", eLoc:"Sila pilih lokasi.", eCons:"Sila tandakan untuk bersetuju.",
+  now:"Kedudukan anda dalam empat bahagian", note1:"Markah rendah bukan bermakna anda tidak bagus. Ia bermakna bahagian ini bergantung pada ingatan, bukan cara kerja.",
+  good:"Keempat-empat bahagian sudah teratur", start:"Mula dari sini", goodTxt:"Keempat-empat bahagian sudah teratur. Bahagian ini masih ada ruang untuk diperkemas.",
+  three:"Tiga perkara untuk minggu ini", help:"Cara Closify membantu di sini",
+  note2:"Keputusan ini hanya panduan, bukan janji. Jika alat ini belum sesuai untuk anda, kami akan beritahu terus.",
+  ctaH:"Terima kasih, {name}", ctaP:"Kami akan hubungi anda melalui WhatsApp dalam 1–2 hari bekerja untuk menunjukkan Closify.", again:"Cuba lagi",
+  Q:[
+   ["Anda berjumpa orang baharu hari ini. Apa yang berlaku selepas itu?",["Bersembang, kemudian lupa. Tiada catatan","Catat dalam telefon atau kertas, tapi jarang dilihat semula","Catat dan rancang bila hendak hubungi semula"]],
+   ["Berapa ramai nama bertambah dalam senarai anda bulan ini?",["Lebih kurang sama, tiada perubahan","Ada bertambah, tapi tak pernah kira","Sedang bertambah dan saya tahu lebih kurang berapa"]],
+   ["Bila kali terakhir anda hubungi pelanggan lama tanpa niat menjual?",["Tak ingat","Ada, tapi mereka yang hubungi dulu","Bulan ini, dan saya yang mulakan"]],
+   ["Di mana anda simpan tarikh lahir dan butiran keluarga pelanggan?",["Dalam ingatan, atau bersepah dalam chat","Ada catatan, tapi susah dicari","Di satu tempat yang boleh disemak dan dikemas kini"]],
+   ["Bolehkah anda sebut polisi yang matang bulan depan sekarang?",["Tak boleh, perlu semak dulu","Ingat beberapa, tapi tak pasti","Boleh, sebab saya memantaunya"]],
+   ["Bagaimana anda urus tarikh matang polisi?",["Ingatan sendiri, atau tunggu notis syarikat","Excel, tapi tak selalu dikemas kini","Ada senarai yang saya semak lebih awal"]],
+   ["Dari mana kebanyakan pelanggan anda dalam enam bulan lepas?",["Hampir semua kenalan dan rujukan","Kebanyakannya kenalan, kadang-kadang saluran baharu","Beberapa saluran yang tetap membawa orang"]],
+   ["Jika senarai kenalan anda habis, apa langkah seterusnya?",["Terus terang, belum terfikir","Ada idea, tapi belum mula","Sudah buat, dan tahu apa hasilnya"]]],
+  A:{
+   prospecting:{weak:"Anda berjumpa orang baharu tetapi tidak menyambungnya. Ramai ejen bukan kurang peluang; perbualan cuma berhenti di situ.",step:["Mulai hari ini, catat satu ayat untuk setiap orang baharu: di mana berjumpa dan apa yang dia kata","Cari alasan untuk hubungi semula dalam tiga hari, tanpa bercakap tentang produk","Semak senarai seminggu sekali dan putuskan siapa perlu diikuti"],tool:"Senarai dan langkah seterusnya di satu tempat; pautan rujukan setiap pelanggan merekod siapa yang merujuk."},
+   service:{weak:"Pelanggan lama masih ada, tetapi sudah lama anda tidak muncul.",step:["Senaraikan pelanggan sedia ada dan hubungi setiap seorang sekurang-kurangnya sebulan sekali","Catat tarikh penting seperti hari jadi dan permulaan sekolah lebih awal","Tanya khabar dahulu; jangan mula dengan produk"],tool:"Peringatan hari jadi dan kad ucapan tiga bahasa, serta e-mel hari jadi automatik selepas anda menetapkannya."},
+   due:{weak:"Tarikh matang bergantung pada ingatan. Terlepas satu, anda mungkin kehilangan seorang pelanggan.",step:["Senaraikan polisi yang matang dalam tiga bulan akan datang","Hubungi lebih awal, jangan tunggu notis syarikat","Semak sama ada perlindungan mereka masih sesuai"],tool:"Senarai matang dan tertunggak dengan peringatan WhatsApp sedia ada, serta e-mel peringatan pada 30, 45 dan 60 hari tertunggak selepas ditetapkan."},
+   lead:{weak:"Prospek anda bergantung pada orang yang anda kenal. Bila senarai itu habis, anda tersekat.",step:["Tentukan jenis pelanggan yang paling anda mahu layani","Cari satu tempat di mana anda kerap bertemu mereka, dan terus hadir","Buat pada hari tetap setiap minggu, bukan bila lapang sahaja"],tool:"Cipta kempen tawaran sendiri, tapis pelanggan mengikut jenis, dan jejak kemajuan setiap pelanggan."}}},
+ zh:{ sub:"3 分钟代理工作检视",
+  foot:"本检视只看你目前的工作方式，不代表任何收入或业绩承诺。<br>你的资料只用来发送结果和 Closify 的介绍，你随时可以要求我们删除。",
+  about:"关于你", qn:(a,b)=>`第 ${a} / ${b} 题`, next:"下一题", back:"上一题", see:"看结果",
+  sect:{prospecting:"开发新客",service:"客户服务",due:"保单到期",lead:"客源来源"},
+  P:[
+   ["你做保险多久了？",["不到 1 年","1–3 年","3–5 年","5–10 年","10 年以上"]],
+   ["你大概照顾多少位客户？",["50 位以下","50–150 位","150–300 位","300–500 位","500 位以上"]],
+   ["你在哪一家公司？",COMPANIES.slice(0,-1).concat(["其他"])],
+   ["你的角色是？",["代理","Leader / 经理","Agency 负责人"]],
+   ["你有用过 AI app 来做工作吗？",["还没有","用 ChatGPT 之类写讯息","用过 CRM 或客户管理 app","每天都在用 AI 工具"]]],
+  cH:"最后一步", cP:"结果要发到哪里？", name:"姓名", phone:"手机号码", email:"电邮", loc:"所在地", pick:"选择州属", outside:"马来西亚以外",
+  consent:"我同意 Closify 通过 WhatsApp、电话或电邮联系我，介绍我的结果和 Closify。我可以随时撤回。",
+  eName:"请填写姓名。", ePhone:"请填写正确的手机号码。", eEmail:"请填写正确的电邮。", eLoc:"请选择所在地。", eCons:"请勾选同意。",
+  now:"你四个环节的现况", note1:"分数低不代表做得不好，只代表这一块目前靠的是记忆，不是方法。",
+  good:"四块都在轨道上", start:"建议先从这里开始", goodTxt:"你四个环节的做法都已经上轨道了。相对来说，这一块还有空间可以再紧一点。",
+  three:"这个礼拜可以做的三件事", help:"Closify 在这一块帮得上的",
+  note2:"这个结果只是方向，不是承诺。如果你的情况现在不适合用工具，我们也会直接跟你讲。",
+  ctaH:"谢谢你，{name}", ctaP:"我们会在 1–2 个工作天内通过 WhatsApp 联系你，带你看 Closify。", again:"重新测一次",
+  Q:[
+   ["今天认识了一个新的人，之后会怎样？",["聊完就过去了，没特别记","记在手机或纸上，但很少回头看","会记下来，也会安排什么时候再联络"]],
+   ["你的名单，这个月比上个月多了多少人？",["差不多，没什么变化","有多一些，不过没算过","有在加，大概知道加了几个"]],
+   ["上一次主动联络老客户（不是为了卖东西）是什么时候？",["想不起来了","有联络，不过是对方先找我","这个月有，而且是我先开口"]],
+   ["客户的生日、家庭状况这些，你放在哪里？",["靠记忆，或者散在聊天记录里","有记，不过要翻很久才找到","有一个地方可以查，也会更新"]],
+   ["下个月有哪几张保单到期，你现在讲得出来吗？",["讲不出，要查过才知道","大概记得几张，不敢肯定","讲得出，因为有在跟"]],
+   ["保单到期的资料，你是怎么管的？",["靠脑袋，或者等公司通知","有做 Excel，不过没有每次更新","有一份清单，会提早看"]],
+   ["这半年成交的客户，主要是从哪里来的？",["几乎都是熟人和转介绍","熟人为主，偶尔有新的管道","有几个固定在进人的管道"]],
+   ["如果熟人名单用完了，你的下一步是？",["老实讲，还没想到","有一些想法，不过还没开始做","有在做，而且知道做了会有什么"]]],
+  A:{
+   prospecting:{weak:"认识了新的人，但没有接住。多数人不是缺机会，是聊完就散了。",step:["今天开始，每认识一个新的人就记一句：在哪里认识、他讲过什么","三天内找个理由再联络一次，不谈产品","每个礼拜看一次名单，决定谁要跟、谁先放"],tool:"名单和下一步集中在一个地方；客户的转介绍链接会记下是谁介绍的。"},
+   service:{weak:"老客户还在，但你很久没出现在他面前了。",step:["把现有客户列出来，一个月至少碰一次","生日、小孩开学这些时间点，提早记下来","联络的时候先问近况，不要一开口就讲产品"],tool:"生日提醒、三语祝福卡片，设定后也可以自动寄生日电邮。"},
+   due:{weak:"到期日靠记忆，漏一张就可能少一个客户。",step:["把未来三个月到期的保单列出来","到期前提早联络，不要等公司通知才动","顺便看看他的保障够不够，有没有要调整"],tool:"到期和逾期一览，WhatsApp 提醒文字写好；设定后逾期 30 / 45 / 60 天自动寄提醒电邮。"},
+   lead:{weak:"客源太集中在熟人，熟人用完就会卡住。",step:["先想清楚：你最想服务哪一种人","找一个固定会碰到这种人的地方，持续出现","每个礼拜固定做，不要有空才做"],tool:"自己设 offer campaign，按客户类型筛选，再追踪每位客户的进度。"}}}
+};
+
+const SKEYS=["prospecting","prospecting","service","service","due","due","lead","lead"];
+const NP=5, NQ=8, TOTAL=NP+NQ+1;
+let L = ["zh","en","ms"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "en";
+let stage="p", idx=0;
+const prof=[], picks=[], contact={name:"",phone:"",email:"",loc:"",ok:false};
+const app=document.getElementById("app");
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function setLang(l){
+  L=l; document.documentElement.lang = l==="zh"?"zh-CN":l;
+  document.getElementById("sub").textContent=T[L].sub;
+  document.getElementById("foot").innerHTML=T[L].foot;
+  document.querySelectorAll("#lang button").forEach(b=>b.classList.toggle("on",b.dataset.l===L));
+  if(location.hash.slice(1)!==L){ try{history.replaceState(null,"","#"+L);}catch(e){} }
+  draw();
+}
+document.querySelectorAll("#lang button").forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1); if(T[h]&&h!==L) setLang(h);});
+function draw(){ stage==="p"?askP():stage==="q"?askQ():stage==="c"?askC():result(); }
+function step(){ return stage==="p"?idx:stage==="q"?NP+idx:stage==="c"?NP+NQ:TOTAL; }
+function frame(section,q,opts,sel,grid){
+  const t=T[L], n=step();
+  app.innerHTML=`<div class="card">
+    <div class="bar"><div style="width:${Math.round(n/TOTAL*100)}%"></div></div>
+    <div class="meta">${t.qn(n+1,TOTAL)}</div>
+    <div class="sect">${section}</div>
+    <div class="q">${q}</div>
+    <div class="${grid?"grid2":""}">${opts.map((o,i)=>`<button class="opt ${sel===i?"sel":""}" data-i="${i}">${o}</button>`).join("")}</div>
+    <button class="btn" id="next" ${sel===undefined?"disabled":""}>${t.next}</button>
+    ${n>0?`<button class="btn ghost" id="back">${t.back}</button>`:""}
+  </div>`;
+  window.scrollTo(0,0);
+}
+function askP(){
+  const t=T[L], cur=t.P[idx];
+  frame(t.about,cur[0],cur[1],prof[idx],cur[1].length>6);
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{prof[idx]=+b.dataset.i;askP();});
+  document.getElementById("next").onclick=()=>{ if(idx<NP-1)idx++; else {stage="q";idx=0;} draw(); };
+  const bk=document.getElementById("back"); if(bk) bk.onclick=()=>{idx--;draw();};
+}
+function askQ(){
+  const t=T[L], cur=t.Q[idx];
+  frame(t.sect[SKEYS[idx]],cur[0],cur[1],picks[idx],false);
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{picks[idx]=+b.dataset.i;askQ();});
+  document.getElementById("next").onclick=()=>{ if(idx<NQ-1)idx++; else {stage="c";} draw(); };
+  document.getElementById("back").onclick=()=>{ if(idx>0)idx--; else {stage="p";idx=NP-1;} draw(); };
+}
+function askC(){
+  const t=T[L];
+  app.innerHTML=`<div class="card">
+    <div class="bar"><div style="width:${Math.round(step()/TOTAL*100)}%"></div></div>
+    <h1>${t.cH}</h1><p class="lead">${t.cP}</p>
+    <form id="cf" novalidate>
+      <label class="f" for="c-name">${t.name}</label><input class="in" id="c-name" autocomplete="name" value="${esc(contact.name)}"><div class="err" id="e-name"></div>
+      <label class="f" for="c-phone">${t.phone}</label><input class="in" id="c-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="012-345 6789" value="${esc(contact.phone)}"><div class="err" id="e-phone"></div>
+      <label class="f" for="c-email">${t.email}</label><input class="in" id="c-email" type="email" autocomplete="email" value="${esc(contact.email)}"><div class="err" id="e-email"></div>
+      <label class="f" for="c-loc">${t.loc}</label>
+      <select class="in" id="c-loc"><option value="">${t.pick}</option>${STATES.map(s=>`<option ${contact.loc===s?"selected":""}>${s}</option>`).join("")}<option value="Outside Malaysia" ${contact.loc==="Outside Malaysia"?"selected":""}>${t.outside}</option></select><div class="err" id="e-loc"></div>
+      <label class="consent"><input type="checkbox" id="c-ok" ${contact.ok?"checked":""}><span>${t.consent}</span></label><div class="err" id="e-ok"></div>
+      <button class="btn" type="submit">${t.see}</button>
+      <button class="btn ghost" type="button" id="back">${t.back}</button>
+    </form></div>`;
+  const v=id=>document.getElementById(id);
+  v("back").onclick=()=>{save();stage="q";idx=NQ-1;draw();};
+  ["name","phone","email","loc","ok"].forEach(k=>{const el=v(k==="ok"?"c-ok":"c-"+k); el.addEventListener(k==="loc"||k==="ok"?"change":"input",()=>{v("e-"+k).textContent="";});});
+  function save(){contact.name=v("c-name").value.trim();contact.phone=v("c-phone").value.trim();contact.email=v("c-email").value.trim();contact.loc=v("c-loc").value;contact.ok=v("c-ok").checked;}
+  v("cf").addEventListener("submit",e=>{
+    e.preventDefault(); save();
+    const digits=contact.phone.replace(/\D/g,"");
+    const errs={name:contact.name.length<2?t.eName:"",phone:(digits.length<9||digits.length>13)?t.ePhone:"",email:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact.email)?"":t.eEmail,loc:contact.loc?"":t.eLoc,ok:contact.ok?"":t.eCons};
+    let bad=false; for(const k in errs){v("e-"+k).textContent=errs[k]; if(errs[k])bad=true;}
+    if(bad){const f=Object.keys(errs).find(k=>errs[k]); const el=v(k2id(f)); if(el)el.focus(); return;}
+    send(); stage="r"; draw();
+  });
+  function k2id(k){return k==="ok"?"c-ok":"c-"+k;}
+}
+function scores(){
+  const keys=Object.keys(T.en.sect), sc={}, mx={};
+  keys.forEach(k=>{sc[k]=0;mx[k]=0;});
+  SKEYS.forEach((k,i)=>{sc[k]+=picks[i];mx[k]+=2;});
+  const p={}; keys.forEach(k=>p[k]=Math.round(sc[k]/mx[k]*100));
+  const weakest=[...keys].sort((a,b)=>p[a]-p[b])[0];
+  return {p,weakest,keys};
+}
+function send(){
+  if(!SUBMIT.url) return;
+  const {p,weakest}=scores(), E=T.en, e=SUBMIT.entries;
+  const vals={name:contact.name,phone:contact.phone,email:contact.email,loc:contact.loc,lang:L,
+    exp:E.P[0][1][prof[0]],clients:E.P[1][1][prof[1]],company:E.P[2][1][prof[2]],role:E.P[3][1][prof[3]],ai:E.P[4][1][prof[4]],
+    scores:`Prospecting ${p.prospecting}% | Service ${p.service}% | Due ${p.due}% | Leads ${p.lead}%`,weakest:E.sect[weakest]};
+  const fr=document.createElement("iframe"); fr.name="sink"; fr.style.display="none"; document.body.appendChild(fr);
+  const f=document.createElement("form"); f.method="POST"; f.action=SUBMIT.url; f.target="sink"; f.style.display="none";
+  for(const k in vals){ if(!e[k]) continue; const i=document.createElement("input"); i.type="hidden"; i.name=e[k]; i.value=vals[k]; f.appendChild(i); }
+  document.body.appendChild(f); try{f.submit();}catch(err){}
+}
+function barColor(p){ return p<40?"var(--red)":p<75?"var(--amber)":"var(--green)"; }
+function result(){
+  const t=T[L], {p,weakest,keys}=scores();
+  const a=t.A[weakest], allGood=p[weakest]>=75;
+  const rows=keys.map(k=>`<div class="row"><div class="nm">${t.sect[k]}</div>
+      <div class="tr"><div class="fl" style="width:${Math.max(p[k],4)}%;background:${barColor(p[k])}"></div></div>
+      <div class="sc">${p[k]}%</div></div>`).join("");
+  app.innerHTML=`<div class="card"><span class="tag">${t.now}</span>${rows}
+      <p class="note" style="border:0;padding-top:12px;margin-top:6px">${t.note1}</p></div>
+    <div class="card"><span class="tag">${allGood?t.good:t.start}</span>
+      <h1>${t.sect[weakest]}</h1>
+      <p class="lead">${allGood?t.goodTxt:a.weak}</p>
+      <h2>${t.three}</h2><ul>${a.step.map(s=>`<li>${s}</li>`).join("")}</ul>
+      <h2>${t.help}</h2><p class="lead" style="margin-bottom:0">${a.tool}</p>
+      <p class="note">${t.note2}</p></div>
+    <div class="card cta"><b>${t.ctaH.replace("{name}",esc(contact.name.split(" ")[0]))}</b><p>${t.ctaP}</p></div>
+    <button class="btn ghost" id="again">${t.again}</button>`;
+  document.getElementById("again").onclick=()=>{stage="p";idx=0;prof.length=0;picks.length=0;draw();};
+  window.scrollTo(0,0);
+}
+setLang(L);
+}
+</script>
+</body>
+</html>
